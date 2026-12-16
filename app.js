@@ -1,5 +1,59 @@
 const STORAGE_KEY_ITEMS = "gamemenu_items_v2";
 const STORAGE_KEY_THEME = "gamemenu_theme_v1";
+const IDB_NAME = "GameMenuWallpaperDB";
+const IDB_STORE = "wallpapers";
+const DEFAULT_BG = "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1920&q=80";
+
+// ==================== INDEXEDDB FOR UNLIMITED WALLPAPER SIZE (13MB / 50MB / 100MB+) ====================
+function openWallpaperDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveWallpaperToIDB(dataOrBlob) {
+  try {
+    const db = await openWallpaperDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(dataOrBlob, "custom_bg");
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    return false;
+  }
+}
+
+async function loadWallpaperFromIDB() {
+  try {
+    const db = await openWallpaperDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get("custom_bg");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function clearWallpaperFromIDB() {
+  try {
+    const db = await openWallpaperDB();
+    const tx = db.transaction(IDB_STORE, "readwrite");
+    tx.objectStore(IDB_STORE).delete("custom_bg");
+  } catch {}
+}
 
 function makeBadgeIcon(label, bg1, bg2, textColor = "#ffffff") {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
@@ -16,7 +70,6 @@ function makeBadgeIcon(label, bg1, bg2, textColor = "#ffffff") {
   return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 }
 
-// Default items only shown on static GitHub Pages demo when not connected to a Windows PC
 const DEMO_ITEMS = [
   { id: "demo_lol", isDemo: true, name: "Liên Minh", category: "Games", path: "https://lienminh.vnggames.com", icon: makeBadgeIcon("LoL", "#091428", "#c89b3c", "#f0e6d2") },
   { id: "demo_cs2", isDemo: true, name: "CS2", category: "Games", path: "steam://rungameid/730", icon: makeBadgeIcon("CS2", "#f57c00", "#e65100") },
@@ -32,6 +85,8 @@ const DEMO_ITEMS = [
   { id: "demo_vscode", isDemo: true, name: "VS Code", category: "Office", path: "https://vscode.dev", icon: makeBadgeIcon("CODE", "#007acc", "#005a9e") }
 ];
 
+let currentBlobUrl = null;
+
 let state = {
   items: [],
   activeCategory: "all",
@@ -39,7 +94,7 @@ let state = {
   localBackend: false,
   contextTargetId: null,
   theme: {
-    bgImage: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1920&q=80",
+    bgImage: DEFAULT_BG,
     opacity: 25,
     blur: 0,
     iconSize: 48,
@@ -48,16 +103,15 @@ let state = {
 };
 
 document.addEventListener("DOMContentLoaded", async () => {
-  loadState();
+  await loadState();
   applyTheme();
   renderGrid();
   bindEvents();
   await checkLocalBackend();
 });
 
-function loadState() {
+async function loadState() {
   try {
-    // Remove legacy v1 cache with blurry 32x32 icons
     localStorage.removeItem("gamemenu_items_v1");
     const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS);
     state.items = savedItems ? JSON.parse(savedItems) : [...DEMO_ITEMS];
@@ -77,6 +131,18 @@ function loadState() {
       };
     }
   } catch {}
+
+  // Load large custom image from IndexedDB (supports 13MB, 50MB, 100MB+ files)
+  const idbWallpaper = await loadWallpaperFromIDB();
+  if (idbWallpaper) {
+    if (idbWallpaper instanceof Blob) {
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = URL.createObjectURL(idbWallpaper);
+      state.theme.bgImage = currentBlobUrl;
+    } else if (typeof idbWallpaper === "string") {
+      state.theme.bgImage = idbWallpaper;
+    }
+  }
 }
 
 function saveItems() {
@@ -87,10 +153,17 @@ function saveItems() {
 
 function saveTheme() {
   try {
-    localStorage.setItem(STORAGE_KEY_THEME, JSON.stringify(state.theme));
-  } catch {
-    showToast("Ảnh quá lớn để lưu vào bộ nhớ trình duyệt, hãy dùng ảnh < 4MB hoặc link ảnh.");
-  }
+    // Only store lightweight settings (and URL if not a huge data/blob URL) in localStorage
+    const isExternalUrl = state.theme.bgImage && (state.theme.bgImage.startsWith("http://") || state.theme.bgImage.startsWith("https://"));
+    const metaToSave = {
+      opacity: state.theme.opacity,
+      blur: state.theme.blur,
+      iconSize: state.theme.iconSize,
+      textTheme: state.theme.textTheme,
+      bgImage: isExternalUrl ? state.theme.bgImage : DEFAULT_BG
+    };
+    localStorage.setItem(STORAGE_KEY_THEME, JSON.stringify(metaToSave));
+  } catch {}
 }
 
 async function checkLocalBackend() {
@@ -104,7 +177,6 @@ async function checkLocalBackend() {
       badge.style.color = "#76ff03";
       updateDesktopIconsButton(data.desktopIconsVisible);
 
-      // Automatically scan desktop in HD if currently holding demo items
       const onlyDemo = state.items.length === 0 || state.items.every((x) => x.isDemo);
       if (onlyDemo) {
         await scanDesktopShortcuts(true);
@@ -235,7 +307,6 @@ async function scanDesktopShortcuts(silent = false) {
       return;
     }
 
-    // Remove demo placeholder items when importing real desktop shortcuts
     const customItems = state.items.filter((x) => !x.isDemo && !x.isDesktopScan);
     const scannedItems = (data.items || []).map((sc, idx) => ({
       id: "desk_" + idx + "_" + Date.now(),
@@ -335,37 +406,42 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("bg-file-input").addEventListener("change", (e) => {
+  // Unlimited file size wallpaper picker via IndexedDB Blob + URL.createObjectURL
+  document.getElementById("bg-file-input").addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.theme.bgImage = reader.result;
-      applyTheme();
-      saveTheme();
-      showToast("Đã cập nhật hình nền mới!");
-    };
-    reader.readAsDataURL(file);
+
+    if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = URL.createObjectURL(file);
+    state.theme.bgImage = currentBlobUrl;
+    applyTheme();
+    await saveWallpaperToIDB(file);
+    saveTheme();
+    const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+    showToast(`Đã lưu hình nền mới (${sizeMb} MB)!`);
   });
 
-  document.getElementById("btn-apply-bg-url").addEventListener("click", () => {
+  document.getElementById("btn-apply-bg-url").addEventListener("click", async () => {
     const url = document.getElementById("bg-url-input").value.trim();
     if (!url) return;
+    await clearWallpaperFromIDB();
     state.theme.bgImage = url;
     applyTheme();
     saveTheme();
     showToast("Đã đổi hình nền từ URL!");
   });
 
-  document.getElementById("btn-reset-bg").addEventListener("click", () => {
-    state.theme.bgImage = "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1920&q=80";
+  document.getElementById("btn-reset-bg").addEventListener("click", async () => {
+    await clearWallpaperFromIDB();
+    state.theme.bgImage = DEFAULT_BG;
     applyTheme();
     saveTheme();
     showToast("Đã khôi phục hình nền mặc định.");
   });
 
   document.querySelectorAll(".preset-thumb").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
+      await clearWallpaperFromIDB();
       state.theme.bgImage = btn.dataset.bg;
       applyTheme();
       saveTheme();
