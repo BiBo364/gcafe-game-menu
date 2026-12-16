@@ -1,59 +1,35 @@
-const STORAGE_KEY_ITEMS = "gamemenu_items_v1";
+const STORAGE_KEY_ITEMS = "gamemenu_items_v2";
 const STORAGE_KEY_THEME = "gamemenu_theme_v1";
 
-// Helper to generate crisp, vibrant SVG game/app icon badges when no external image is supplied
 function makeBadgeIcon(label, bg1, bg2, textColor = "#ffffff") {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
     <defs>
       <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="${bg1}"/>
         <stop offset="100%" stop-color="${bg2}"/>
       </linearGradient>
     </defs>
-    <rect width="120" height="120" rx="26" fill="url(#g)"/>
-    <rect x="4" y="4" width="112" height="112" rx="22" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
-    <text x="60" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="${label.length > 4 ? 24 : 32}" fill="${textColor}">${label}</text>
+    <rect width="128" height="128" rx="28" fill="url(#g)"/>
+    <rect x="4" y="4" width="120" height="120" rx="24" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="3"/>
+    <text x="64" y="74" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="${label.length > 4 ? 26 : 34}" fill="${textColor}">${label}</text>
   </svg>`;
   return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 }
 
-const DEFAULT_ITEMS = [
-  { id: "lol", name: "LienMinhH", category: "Games", path: "C:\\Riot Games\\Riot Client\\RiotClientServices.exe", icon: makeBadgeIcon("LoL", "#091428", "#c89b3c", "#f0e6d2") },
-  { id: "aoe2", name: "AoE2", category: "Games", path: "steam://rungameid/813780", icon: makeBadgeIcon("AoE", "#3b4252", "#88c0d0") },
-  { id: "audition", name: "Audition", category: "Games", path: "https://au.vtc.vn", icon: makeBadgeIcon("AU", "#ec407a", "#8e24aa") },
-  { id: "cf", name: "Dot Kich", category: "Games", path: "https://dotkich.goplay.vn", icon: makeBadgeIcon("CF", "#424242", "#d32f2f") },
-  { id: "gunny", name: "Gunny", category: "Games", path: "https://gunnypc.zing.vn", icon: makeBadgeIcon("GUN", "#fbc02d", "#f57f17", "#111") },
-  { id: "dota2", name: "DotA 2", category: "Games", path: "steam://rungameid/570", icon: makeBadgeIcon("DOTA", "#b71c1c", "#4a0000") },
-  { id: "steam", name: "Steam", category: "Games", path: "steam://open/main", icon: makeBadgeIcon("STM", "#171a21", "#1b2838") },
-  { id: "cs2", name: "CSGO / CS2", category: "Games", path: "steam://rungameid/730", icon: makeBadgeIcon("CS2", "#f57c00", "#e65100") },
-  { id: "chrome", name: "GoogleChr", category: "Web", path: "https://www.google.com", icon: makeBadgeIcon("CHR", "#1e88e5", "#43a047") },
-  { id: "pubg", name: "Battlegro", category: "Games", path: "steam://rungameid/578080", icon: makeBadgeIcon("PUBG", "#f9a825", "#212121") },
-  { id: "discord", name: "Discord", category: "Chat", path: "https://discord.com/app", icon: makeBadgeIcon("DISC", "#5865F2", "#404EED") },
-  { id: "fortnite", name: "Fortnite", category: "Games", path: "com.epicgames.launcher://apps/Fortnite?action=launch", icon: makeBadgeIcon("FN", "#1e3c72", "#2a5298") },
-  { id: "fconline", name: "FIFA Onli", category: "Games", path: "https://fconline.garena.vn", icon: makeBadgeIcon("FC4", "#64dd17", "#1b5e20", "#111") },
-  { id: "apex", name: "Apex Lege", category: "Games", path: "steam://rungameid/1172470", icon: makeBadgeIcon("APEX", "#d32f2f", "#880e4f") },
-  { id: "genshin", name: "Genshin I", category: "Games", path: "https://genshin.hoyoverse.com", icon: makeBadgeIcon("GI", "#4fc3f7", "#1976d2") },
-  { id: "valorant", name: "Valorant", category: "Games", path: "C:\\Riot Games\\Riot Client\\RiotClientServices.exe", icon: makeBadgeIcon("VAL", "#ff4655", "#0f1923") },
-  { id: "roblox", name: "Roblox", category: "Games", path: "roblox://", icon: makeBadgeIcon("RBLX", "#455a64", "#263238") },
-  { id: "ark", name: "ARK", category: "Games", path: "steam://rungameid/346110", icon: makeBadgeIcon("ARK", "#00897b", "#004d40") },
-  { id: "naraka", name: "NARAKA BL", category: "Games", path: "steam://rungameid/1203220", icon: makeBadgeIcon("NRK", "#b71c1c", "#212121") },
-  { id: "hsr", name: "Honkai St", category: "Games", path: "https://hsr.hoyoverse.com", icon: makeBadgeIcon("HSR", "#5c6bc0", "#283593") },
-  { id: "wuthering", name: "Wuthering", category: "Games", path: "https://wutheringwaves.kurogames.com", icon: makeBadgeIcon("WuWa", "#263238", "#00acc1") },
-  { id: "zzz", name: "Zenless Z", category: "Games", path: "https://zenless.hoyoverse.com", icon: makeBadgeIcon("ZZZ", "#ff6d00", "#212121") },
-  { id: "oncehuman", name: "Once Huma", category: "Games", path: "steam://rungameid/2139460", icon: makeBadgeIcon("ONCE", "#00bcd4", "#d81b60") },
-  { id: "wukong", name: "BlackMyth", category: "Games", path: "steam://rungameid/2358720", icon: makeBadgeIcon("WUK", "#212121", "#cfa042") },
-  { id: "deadlock", name: "Deadlock", category: "Games", path: "steam://rungameid/1422450", icon: makeBadgeIcon("LOCK", "#8d6e63", "#3e2723") },
-  { id: "deltaforce", name: "Delta For", category: "Games", path: "steam://rungameid/2507950", icon: makeBadgeIcon("DF", "#00e676", "#1b5e20", "#111") },
-  { id: "strinova", name: "Strinova", category: "Games", path: "steam://rungameid/1282270", icon: makeBadgeIcon("STRN", "#ff7043", "#d84315") },
-  { id: "evkey", name: "EVKey", category: "Office", path: "EVKey.exe", icon: makeBadgeIcon("EV", "#0288d1", "#e65100") },
-  { id: "zalo", name: "Zalo PC", category: "Chat", path: "https://chat.zalo.me", icon: makeBadgeIcon("Zalo", "#0068ff", "#0045ad") },
-  { id: "vscode", name: "VS Code", category: "Office", path: "code", icon: makeBadgeIcon("CODE", "#007acc", "#005a9e") }
-];
-
-const BANNER_LIST = [
-  "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1600&q=80",
-  "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1600&q=80",
-  "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1600&q=80"
+// Default items only shown on static GitHub Pages demo when not connected to a Windows PC
+const DEMO_ITEMS = [
+  { id: "demo_lol", isDemo: true, name: "Liên Minh", category: "Games", path: "https://lienminh.vnggames.com", icon: makeBadgeIcon("LoL", "#091428", "#c89b3c", "#f0e6d2") },
+  { id: "demo_cs2", isDemo: true, name: "CS2", category: "Games", path: "steam://rungameid/730", icon: makeBadgeIcon("CS2", "#f57c00", "#e65100") },
+  { id: "demo_val", isDemo: true, name: "Valorant", category: "Games", path: "https://playvalorant.com", icon: makeBadgeIcon("VAL", "#ff4655", "#0f1923") },
+  { id: "demo_dota2", isDemo: true, name: "DotA 2", category: "Games", path: "steam://rungameid/570", icon: makeBadgeIcon("DOTA", "#b71c1c", "#4a0000") },
+  { id: "demo_steam", isDemo: true, name: "Steam", category: "Games", path: "steam://open/main", icon: makeBadgeIcon("STM", "#171a21", "#1b2838") },
+  { id: "demo_wuwa", isDemo: true, name: "Wuthering", category: "Games", path: "https://wutheringwaves.kurogames.com", icon: makeBadgeIcon("WuWa", "#263238", "#00acc1") },
+  { id: "demo_genshin", isDemo: true, name: "Genshin", category: "Games", path: "https://genshin.hoyoverse.com", icon: makeBadgeIcon("GI", "#4fc3f7", "#1976d2") },
+  { id: "demo_wukong", isDemo: true, name: "BlackMyth", category: "Games", path: "steam://rungameid/2358720", icon: makeBadgeIcon("WUK", "#212121", "#cfa042") },
+  { id: "demo_discord", isDemo: true, name: "Discord", category: "Chat", path: "https://discord.com/app", icon: makeBadgeIcon("DISC", "#5865F2", "#404EED") },
+  { id: "demo_chrome", isDemo: true, name: "Chrome", category: "Web", path: "https://www.google.com", icon: makeBadgeIcon("CHR", "#1e88e5", "#43a047") },
+  { id: "demo_zalo", isDemo: true, name: "Zalo PC", category: "Chat", path: "https://chat.zalo.me", icon: makeBadgeIcon("Zalo", "#0068ff", "#0045ad") },
+  { id: "demo_vscode", isDemo: true, name: "VS Code", category: "Office", path: "https://vscode.dev", icon: makeBadgeIcon("CODE", "#007acc", "#005a9e") }
 ];
 
 let state = {
@@ -62,18 +38,15 @@ let state = {
   searchQuery: "",
   localBackend: false,
   contextTargetId: null,
-  bannerIndex: 0,
   theme: {
     bgImage: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1920&q=80",
-    bannerImage: BANNER_LIST[0],
-    opacity: 35,
-    blur: 4,
-    textTheme: "light",
-    bannerVisible: "show"
+    opacity: 25,
+    blur: 0,
+    iconSize: 48,
+    textTheme: "light"
   }
 };
 
-// ==================== INITIALIZATION ====================
 document.addEventListener("DOMContentLoaded", async () => {
   loadState();
   applyTheme();
@@ -84,30 +57,38 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 function loadState() {
   try {
+    // Remove legacy v1 cache with blurry 32x32 icons
+    localStorage.removeItem("gamemenu_items_v1");
     const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS);
-    state.items = savedItems ? JSON.parse(savedItems) : [...DEFAULT_ITEMS];
+    state.items = savedItems ? JSON.parse(savedItems) : [...DEMO_ITEMS];
   } catch {
-    state.items = [...DEFAULT_ITEMS];
+    state.items = [...DEMO_ITEMS];
   }
 
   try {
     const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
     if (savedTheme) {
-      state.theme = { ...state.theme, ...JSON.parse(savedTheme) };
+      const parsed = JSON.parse(savedTheme);
+      state.theme = {
+        ...state.theme,
+        ...parsed,
+        iconSize: parsed.iconSize || 48,
+        blur: parsed.blur !== undefined ? parsed.blur : 0
+      };
     }
-  } catch {
-    // keep default theme
-  }
+  } catch {}
 }
 
 function saveItems() {
-  localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(state.items));
+  try {
+    localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(state.items));
+  } catch {}
 }
 
 function saveTheme() {
   try {
     localStorage.setItem(STORAGE_KEY_THEME, JSON.stringify(state.theme));
-  } catch (err) {
+  } catch {
     showToast("Ảnh quá lớn để lưu vào bộ nhớ trình duyệt, hãy dùng ảnh < 4MB hoặc link ảnh.");
   }
 }
@@ -122,6 +103,12 @@ async function checkLocalBackend() {
       badge.textContent = "PC CONNECTED";
       badge.style.color = "#76ff03";
       updateDesktopIconsButton(data.desktopIconsVisible);
+
+      // Automatically scan desktop in HD if currently holding demo items
+      const onlyDemo = state.items.length === 0 || state.items.every((x) => x.isDemo);
+      if (onlyDemo) {
+        await scanDesktopShortcuts(true);
+      }
     }
   } catch {
     state.localBackend = false;
@@ -132,40 +119,29 @@ function updateDesktopIconsButton(visible) {
   const btn = document.getElementById("btn-toggle-desktop-icons");
   if (!btn) return;
   const span = btn.querySelector("span");
-  if (visible === false) {
-    span.textContent = "Hiện Icon Desktop";
-  } else {
-    span.textContent = "Ẩn Icon Desktop";
-  }
+  span.textContent = visible === false ? "Hiện Icon Desktop" : "Ẩn Icon Desktop";
 }
 
-// ==================== THEME & BACKGROUND ====================
 function applyTheme() {
   const root = document.documentElement;
   if (state.theme.bgImage) {
     root.style.setProperty("--bg-image", `url("${state.theme.bgImage}")`);
   }
-  if (state.theme.bannerImage) {
-    root.style.setProperty("--banner-image", `url("${state.theme.bannerImage}")`);
-  }
   root.style.setProperty("--bg-overlay-opacity", (state.theme.opacity / 100).toFixed(2));
   root.style.setProperty("--bg-blur", `${state.theme.blur}px`);
+  root.style.setProperty("--icon-size", `${state.theme.iconSize || 48}px`);
 
   document.body.classList.toggle("theme-dark-text", state.theme.textTheme === "dark");
 
-  const bannerEl = document.getElementById("hero-banner");
-  bannerEl.classList.toggle("banner-collapsed", state.theme.bannerVisible === "hide");
-
-  // Sync modal controls
   document.getElementById("bg-opacity-slider").value = state.theme.opacity;
   document.getElementById("val-opacity").textContent = state.theme.opacity;
   document.getElementById("bg-blur-slider").value = state.theme.blur;
   document.getElementById("val-blur").textContent = state.theme.blur;
+  document.getElementById("icon-size-slider").value = state.theme.iconSize || 48;
+  document.getElementById("val-iconsize").textContent = state.theme.iconSize || 48;
   document.getElementById("text-theme-select").value = state.theme.textTheme;
-  document.getElementById("banner-toggle-select").value = state.theme.bannerVisible;
 }
 
-// ==================== RENDER GRID ====================
 function renderGrid() {
   const grid = document.getElementById("game-grid");
   const q = state.searchQuery.trim().toLowerCase();
@@ -176,7 +152,6 @@ function renderGrid() {
     return matchCat && matchSearch;
   });
 
-  document.getElementById("item-count-badge").textContent = filtered.length;
   grid.innerHTML = "";
 
   filtered.forEach((item) => {
@@ -217,7 +192,6 @@ function renderGrid() {
   });
 }
 
-// ==================== LAUNCH & PC ACTIONS ====================
 async function launchItem(item) {
   if (!item) return;
 
@@ -235,27 +209,24 @@ async function launchItem(item) {
         showToast(`Lỗi mở ${item.name}: ${data.error}`);
       }
       return;
-    } catch (err) {
-      // Fallback if server stopped
-    }
+    } catch {}
   }
 
-  // Web mode fallback (GitHub Pages or standalone HTML)
   if (item.path && (item.path.startsWith("http://") || item.path.startsWith("https://") || item.path.includes("://"))) {
     window.open(item.path, "_blank");
     showToast(`Đang mở: ${item.name}`);
   } else {
-    showToast(`Chạy file Start-GameMenu.bat trên máy để mở trực tiếp: ${item.path}`);
+    showToast(`Chạy GameMenu.exe trên máy để mở trực tiếp: ${item.path}`);
   }
 }
 
-async function scanDesktopShortcuts() {
+async function scanDesktopShortcuts(silent = false) {
   if (!state.localBackend) {
-    showToast("Hãy chạy Start-GameMenu.bat trên máy Windows để quét Shortcut ngoài Desktop!");
+    showToast("Hãy chạy GameMenu.exe trên máy Windows để quét Shortcut ngoài Desktop!");
     return;
   }
 
-  showToast("Đang quét Shortcut ngoài Desktop & trích xuất icon...");
+  if (!silent) showToast("Đang quét Desktop & trích xuất Icon HD sắc nét...");
   try {
     const res = await fetch("/api/scan-desktop", { method: "POST" });
     const data = await res.json();
@@ -264,35 +235,29 @@ async function scanDesktopShortcuts() {
       return;
     }
 
-    const existingPaths = new Set(state.items.map((x) => (x.path || "").toLowerCase()));
-    let added = 0;
+    // Remove demo placeholder items when importing real desktop shortcuts
+    const customItems = state.items.filter((x) => !x.isDemo && !x.isDesktopScan);
+    const scannedItems = (data.items || []).map((sc, idx) => ({
+      id: "desk_" + idx + "_" + Date.now(),
+      isDesktopScan: true,
+      name: sc.name,
+      category: sc.category || "Games",
+      path: sc.path,
+      icon: sc.icon || makeBadgeIcon(sc.name.slice(0, 3).toUpperCase(), "#1e88e5", "#1565c0")
+    }));
 
-    data.items.forEach((sc) => {
-      const key = (sc.path || "").toLowerCase();
-      if (!existingPaths.has(key)) {
-        state.items.unshift({
-          id: "desk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-          name: sc.name,
-          category: sc.category || "Games",
-          path: sc.path,
-          icon: sc.icon || makeBadgeIcon(sc.name.slice(0, 3).toUpperCase(), "#1e88e5", "#1565c0")
-        });
-        existingPaths.add(key);
-        added++;
-      }
-    });
-
+    state.items = [...scannedItems, ...customItems];
     saveItems();
     renderGrid();
-    showToast(`Đã nhập ${added} shortcut mới từ Desktop!`);
-  } catch (err) {
-    showToast("Không thể kết nối tới Local Backend.");
+    showToast(`Đã cập nhật ${scannedItems.length} shortcut từ Desktop (Icon HD)!`);
+  } catch {
+    showToast("Không thể kết nối tới GameMenu.exe.");
   }
 }
 
 async function toggleWindowsDesktopIcons() {
   if (!state.localBackend) {
-    showToast("Chạy Start-GameMenu.bat trên máy để ẩn/hiện toàn bộ icon ngoài Desktop Windows!");
+    showToast("Chạy GameMenu.exe trên máy để ẩn/hiện toàn bộ icon ngoài Desktop Windows!");
     return;
   }
 
@@ -304,7 +269,7 @@ async function toggleWindowsDesktopIcons() {
       showToast(
         data.visible
           ? "Đã HIỆN lại các icon ngoài màn hình Desktop."
-          : "Đã ẨN toàn bộ shortcut ngoài màn hình Desktop (không mất file)!"
+          : "Đã ẨN toàn bộ shortcut ngoài màn hình Desktop!"
       );
     }
   } catch {
@@ -312,26 +277,23 @@ async function toggleWindowsDesktopIcons() {
   }
 }
 
-// ==================== CONTEXT MENU & EVENTS ====================
 function openContextMenu(e, itemId) {
   e.preventDefault();
   state.contextTargetId = itemId;
   const menu = document.getElementById("context-menu");
   menu.classList.remove("hidden");
 
-  const x = Math.min(e.clientX, window.innerWidth - 250);
-  const y = Math.min(e.clientY, window.innerHeight - 170);
+  const x = Math.min(e.clientX, window.innerWidth - 245);
+  const y = Math.min(e.clientY, window.innerHeight - 165);
   menu.style.left = `${x}px`;
   menu.style.top = `${y}px`;
 }
 
 function bindEvents() {
-  // Hide context menu on global click
   document.addEventListener("click", () => {
     document.getElementById("context-menu").classList.add("hidden");
   });
 
-  // Category tabs
   document.querySelectorAll(".cat-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".cat-tab").forEach((b) => b.classList.remove("active"));
@@ -341,7 +303,6 @@ function bindEvents() {
     });
   });
 
-  // Search box
   const searchInput = document.getElementById("search-input");
   const searchClear = document.getElementById("search-clear");
   searchInput.addEventListener("input", () => {
@@ -357,23 +318,7 @@ function bindEvents() {
     renderGrid();
   });
 
-  // Banner carousel buttons
-  document.getElementById("banner-prev").addEventListener("click", () => {
-    state.bannerIndex = (state.bannerIndex - 1 + BANNER_LIST.length) % BANNER_LIST.length;
-    state.theme.bannerImage = BANNER_LIST[state.bannerIndex];
-    applyTheme();
-    saveTheme();
-  });
-
-  document.getElementById("banner-next").addEventListener("click", () => {
-    state.bannerIndex = (state.bannerIndex + 1) % BANNER_LIST.length;
-    state.theme.bannerImage = BANNER_LIST[state.bannerIndex];
-    applyTheme();
-    saveTheme();
-  });
-
-  // Top bar buttons
-  document.getElementById("btn-scan-desktop").addEventListener("click", scanDesktopShortcuts);
+  document.getElementById("btn-scan-desktop").addEventListener("click", () => scanDesktopShortcuts(false));
   document.getElementById("btn-toggle-desktop-icons").addEventListener("click", toggleWindowsDesktopIcons);
 
   document.getElementById("btn-bg-settings").addEventListener("click", () => {
@@ -384,14 +329,12 @@ function bindEvents() {
     openItemModal(null);
   });
 
-  // Close modal buttons
   document.querySelectorAll("[data-close]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById(btn.dataset.close).classList.add("hidden");
     });
   });
 
-  // Background image file picker
   document.getElementById("bg-file-input").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -405,21 +348,6 @@ function bindEvents() {
     reader.readAsDataURL(file);
   });
 
-  // Banner image file picker
-  document.getElementById("banner-file-input").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.theme.bannerImage = reader.result;
-      applyTheme();
-      saveTheme();
-      showToast("Đã cập nhật ảnh Banner!");
-    };
-    reader.readAsDataURL(file);
-  });
-
-  // Background URL apply
   document.getElementById("btn-apply-bg-url").addEventListener("click", () => {
     const url = document.getElementById("bg-url-input").value.trim();
     if (!url) return;
@@ -436,7 +364,6 @@ function bindEvents() {
     showToast("Đã khôi phục hình nền mặc định.");
   });
 
-  // Preset wallpaper buttons
   document.querySelectorAll(".preset-thumb").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.theme.bgImage = btn.dataset.bg;
@@ -446,7 +373,6 @@ function bindEvents() {
     });
   });
 
-  // Sliders & theme selects
   document.getElementById("bg-opacity-slider").addEventListener("input", (e) => {
     state.theme.opacity = Number(e.target.value);
     applyTheme();
@@ -459,19 +385,18 @@ function bindEvents() {
     saveTheme();
   });
 
+  document.getElementById("icon-size-slider").addEventListener("input", (e) => {
+    state.theme.iconSize = Number(e.target.value);
+    applyTheme();
+    saveTheme();
+  });
+
   document.getElementById("text-theme-select").addEventListener("change", (e) => {
     state.theme.textTheme = e.target.value;
     applyTheme();
     saveTheme();
   });
 
-  document.getElementById("banner-toggle-select").addEventListener("change", (e) => {
-    state.theme.bannerVisible = e.target.value;
-    applyTheme();
-    saveTheme();
-  });
-
-  // Context menu actions
   document.getElementById("ctx-open").addEventListener("click", () => {
     const item = state.items.find((x) => x.id === state.contextTargetId);
     launchItem(item);
@@ -485,7 +410,7 @@ function bindEvents() {
   document.getElementById("ctx-folder").addEventListener("click", async () => {
     const item = state.items.find((x) => x.id === state.contextTargetId);
     if (!item || !state.localBackend) {
-      showToast("Tính năng mở thư mục yêu cầu chạy qua Start-GameMenu.bat trên PC.");
+      showToast("Tính năng mở thư mục yêu cầu chạy qua GameMenu.exe trên PC.");
       return;
     }
     await fetch("/api/open-location", {
@@ -502,7 +427,6 @@ function bindEvents() {
     showToast("Đã xóa mục khỏi menu.");
   });
 
-  // Add/Edit Modal actions
   document.getElementById("item-icon-file").addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -515,7 +439,7 @@ function bindEvents() {
 
   document.getElementById("btn-browse-exe").addEventListener("click", async () => {
     if (!state.localBackend) {
-      showToast("Chạy Start-GameMenu.bat trên PC để chọn file trực tiếp và tự trích xuất icon!");
+      showToast("Chạy GameMenu.exe trên PC để chọn file trực tiếp và tự trích xuất icon!");
       return;
     }
     const res = await fetch("/api/pick-file", { method: "POST" });
@@ -588,5 +512,5 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     el.classList.add("hidden");
-  }, 3200);
+  }, 3000);
 }

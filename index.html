@@ -8,46 +8,85 @@
 </head>
 <body>
   <div id="app-window" class="app-window">
-    <!-- Top Red Title Bar (Gcafe Style) -->
-    <header class="titlebar">
-      <div class="titlebar-left">
-        <div class="brand-logo">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#ff9800"/>
-            <path d="M12 22V12l9-5v10l-9 5z" fill="#f57c00"/>
-            <path d="M12 2L3 7l9 5 9-5-9-5z" fill="#ffb74d"/>
-          </svg>
+    <!-- Compact Unified Top Bar (No wasted banner space) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-logo">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#ff9800"/>
+              <path d="M12 22V12l9-5v10l-9 5z" fill="#f57c00"/>
+              <path d="M12 2L3 7l9 5 9-5-9-5z" fill="#ffb74d"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">GAMEMENU</span>
+            <span class="brand-sub" id="connection-badge">LAUNCHER</span>
+          </div>
         </div>
-        <div class="brand-text">
-          <span class="brand-title">GAMEMENU</span>
-          <span class="brand-sub" id="connection-badge">LAUNCHER</span>
-        </div>
+
+        <!-- Compact Category Pills -->
+        <nav class="category-tabs" id="category-tabs">
+          <button class="cat-tab active" data-category="all">
+            <span class="cat-icon">⚡</span>
+            <span class="cat-label">Tất cả</span>
+          </button>
+          <button class="cat-tab" data-category="Games">
+            <span class="cat-icon">🎮</span>
+            <span class="cat-label">Games</span>
+          </button>
+          <button class="cat-tab" data-category="Web">
+            <span class="cat-icon">🌐</span>
+            <span class="cat-label">Web</span>
+          </button>
+          <button class="cat-tab" data-category="Office">
+            <span class="cat-icon">📊</span>
+            <span class="cat-label">Office</span>
+          </button>
+          <button class="cat-tab" data-category="Chat">
+            <span class="cat-icon">💬</span>
+            <span class="cat-label">Chat</span>
+          </button>
+        </nav>
       </div>
 
-      <div class="titlebar-right">
-        <button class="tb-btn" id="btn-scan-desktop" title="Quét & Nhập toàn bộ Shortcut ngoài Desktop">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <!-- Center Search Box -->
+      <div class="search-box-wrap">
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Tìm game / ứng dụng..."
+          autocomplete="off"
+        />
+        <button class="search-clear" id="search-clear" title="Xóa tìm kiếm">×</button>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="topbar-right">
+        <button class="tb-btn" id="btn-scan-desktop" title="Quét lại Shortcut ngoài Desktop với Icon sắc nét HD">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
             <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
           </svg>
-          <span>Nhập Desktop</span>
+          <span>Quét Desktop</span>
         </button>
 
         <button class="tb-btn" id="btn-toggle-desktop-icons" title="Ẩn / Hiện toàn bộ icon ngoài màn hình Desktop Windows">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
             <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
           </svg>
           <span>Ẩn Icon Desktop</span>
         </button>
 
         <button class="tb-btn" id="btn-add-item" title="Thêm Game / Ứng dụng mới">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
           </svg>
-          <span>Thêm Game</span>
+          <span>Thêm</span>
         </button>
 
         <button class="tb-btn" id="btn-bg-settings" title="Đổi hình nền (Background) & Giao diện">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
             <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
           </svg>
           <span>Đổi Nền</span>
@@ -55,61 +94,11 @@
       </div>
     </header>
 
-    <!-- Main Content Wrapper with Custom Background Image -->
+    <!-- Full-screen Custom Background Canvas + Icon Grid -->
     <div class="main-canvas" id="main-canvas">
       <div class="bg-layer" id="bg-layer"></div>
       <div class="bg-overlay" id="bg-overlay"></div>
 
-      <!-- Top Banner Carousel + Category Bar -->
-      <section class="hero-banner" id="hero-banner">
-        <button class="banner-nav prev" id="banner-prev" title="Ảnh banner trước">‹</button>
-        <button class="banner-nav next" id="banner-next" title="Ảnh banner tiếp">›</button>
-
-        <div class="nav-strip">
-          <!-- Category Tabs (Left) -->
-          <div class="category-tabs" id="category-tabs">
-            <button class="cat-tab active" data-category="all">
-              <span class="cat-icon cat-all">⚡</span>
-              <span class="cat-label">Tất cả</span>
-            </button>
-            <button class="cat-tab" data-category="Games">
-              <span class="cat-icon cat-games">🎮</span>
-              <span class="cat-label">Games</span>
-            </button>
-            <button class="cat-tab" data-category="Web">
-              <span class="cat-icon cat-web">🌐</span>
-              <span class="cat-label">Web</span>
-            </button>
-            <button class="cat-tab" data-category="Office">
-              <span class="cat-icon cat-office">📊</span>
-              <span class="cat-label">Office</span>
-            </button>
-            <button class="cat-tab" data-category="Chat">
-              <span class="cat-icon cat-chat">💬</span>
-              <span class="cat-label">Chat</span>
-            </button>
-          </div>
-
-          <!-- Center Red Search Box -->
-          <div class="search-box-wrap">
-            <input
-              type="text"
-              id="search-input"
-              class="search-input"
-              placeholder="Tìm game..."
-              autocomplete="off"
-            />
-            <button class="search-clear" id="search-clear" title="Xóa tìm kiếm">×</button>
-          </div>
-
-          <!-- Right Counter / Hex Badge -->
-          <div class="right-badge" title="Tổng số game / ứng dụng">
-            <div class="hex-badge" id="item-count-badge">0</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Game Grid Area -->
       <main class="grid-container" id="grid-container">
         <div class="game-grid" id="game-grid"></div>
       </main>
@@ -129,7 +118,7 @@
   <div class="modal-backdrop hidden" id="modal-bg">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>🖼️ Tuỳ chỉnh Hình nền (Background) & Banner</h3>
+        <h3>🖼️ Tuỳ chỉnh Hình nền (Background) & Hiển thị</h3>
         <button class="modal-close" data-close="modal-bg">×</button>
       </div>
       <div class="modal-body">
@@ -162,35 +151,27 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label>Độ tối lớp phủ nền (<span id="val-opacity">35</span>%):</label>
-            <input type="range" id="bg-opacity-slider" min="0" max="90" value="35" />
+            <label>Độ tối lớp phủ nền (<span id="val-opacity">25</span>%):</label>
+            <input type="range" id="bg-opacity-slider" min="0" max="90" value="25" />
           </div>
           <div class="form-group">
-            <label>Độ mờ kính Blur (<span id="val-blur">4</span>px):</label>
-            <input type="range" id="bg-blur-slider" min="0" max="24" value="4" />
+            <label>Độ mờ kính Blur (<span id="val-blur">0</span>px):</label>
+            <input type="range" id="bg-blur-slider" min="0" max="20" value="0" />
           </div>
         </div>
 
         <div class="form-row-2">
           <div class="form-group">
-            <label>Màu chữ tên game:</label>
-            <select id="text-theme-select">
-              <option value="light">Chữ trắng có viền bóng (Nổi trên mọi nền ảnh)</option>
-              <option value="dark">Chữ đen (Cho nền ảnh rất sáng)</option>
-            </select>
+            <label>Kích thước Icon (<span id="val-iconsize">48</span>px):</label>
+            <input type="range" id="icon-size-slider" min="36" max="72" value="48" />
           </div>
           <div class="form-group">
-            <label>Hiện Banner phía trên:</label>
-            <select id="banner-toggle-select">
-              <option value="show">Hiện Banner giống Gcafe</option>
-              <option value="hide">Ẩn Banner (Tràn 100% hình nền chính)</option>
+            <label>Màu chữ tên game:</label>
+            <select id="text-theme-select">
+              <option value="light">Chữ trắng có viền bóng</option>
+              <option value="dark">Chữ đen (Cho nền trắng sáng)</option>
             </select>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label>Đổi ảnh Banner phía trên (Tuỳ chọn):</label>
-          <input type="file" id="banner-file-input" accept="image/*" />
         </div>
       </div>
     </div>
@@ -232,7 +213,7 @@
         <div class="form-group">
           <label>Icon (Tải ảnh lên hoặc dán URL icon):</label>
           <div class="file-row">
-            <input type="text" id="item-icon-input" placeholder="URL ảnh icon hoặc để trống tự tạo" />
+            <input type="text" id="item-icon-input" placeholder="URL ảnh icon hoặc để trống tự trích xuất" />
             <input type="file" id="item-icon-file" accept="image/*" />
           </div>
         </div>
