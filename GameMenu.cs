@@ -13,6 +13,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace GameMenuLauncher
 {
@@ -21,6 +22,7 @@ namespace GameMenuLauncher
         public const int PORT = 17580;
         private static TcpListener _listener;
         private static NotifyIcon _trayIcon;
+        private static MenuItem _trayStartupItem;
         private static bool _running = true;
 
         [STAThread]
@@ -38,6 +40,9 @@ namespace GameMenuLauncher
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
+                // Load saved settings (Startup app + Desktop Icons hidden/visible state)
+                SettingsManager.Init();
+
                 StartHttpServer();
 
                 _trayIcon = new NotifyIcon();
@@ -47,7 +52,22 @@ namespace GameMenuLauncher
 
                 ContextMenu trayMenu = new ContextMenu();
                 trayMenu.MenuItems.Add("Mở GameMenu", (s, e) => OpenAppWindow("http://127.0.0.1:" + PORT));
-                trayMenu.MenuItems.Add("Ẩn / Hiện Icon Desktop", (s, e) => Win32Desktop.ToggleDesktopIcons());
+                trayMenu.MenuItems.Add("Ẩn / Hiện Icon Desktop", (s, e) =>
+                {
+                    bool visible = Win32Desktop.ToggleDesktopIcons();
+                    SettingsManager.SaveDesktopIconsState(visible);
+                });
+
+                _trayStartupItem = new MenuItem("Khởi động cùng Windows");
+                _trayStartupItem.Checked = SettingsManager.AutoStart;
+                _trayStartupItem.Click += (s, e) =>
+                {
+                    bool next = !SettingsManager.AutoStart;
+                    SettingsManager.SetAutoStart(next);
+                    UpdateTrayStartupCheck();
+                };
+                trayMenu.MenuItems.Add(_trayStartupItem);
+
                 trayMenu.MenuItems.Add("-");
                 trayMenu.MenuItems.Add("Thoát GameMenu", (s, e) => ExitApp());
                 _trayIcon.ContextMenu = trayMenu;
@@ -60,6 +80,18 @@ namespace GameMenuLauncher
 
                 Application.Run();
             }
+        }
+
+        public static void UpdateTrayStartupCheck()
+        {
+            try
+            {
+                if (_trayStartupItem != null)
+                {
+                    _trayStartupItem.Checked = SettingsManager.AutoStart;
+                }
+            }
+            catch { }
         }
 
         private static Icon ExtractOwnIcon()
@@ -231,7 +263,8 @@ namespace GameMenuLauncher
                     SendJson(stream, json.Serialize(new
                     {
                         ok = true,
-                        desktopIconsVisible = Win32Desktop.AreDesktopIconsVisible()
+                        desktopIconsVisible = Win32Desktop.AreDesktopIconsVisible(),
+                        autoStart = SettingsManager.AutoStart
                     }));
                     return;
                 }
@@ -310,7 +343,21 @@ namespace GameMenuLauncher
                 if (path == "/api/toggle-desktop-icons")
                 {
                     bool visible = Win32Desktop.ToggleDesktopIcons();
+                    SettingsManager.SaveDesktopIconsState(visible);
                     SendJson(stream, json.Serialize(new { ok = true, visible = visible }));
+                    return;
+                }
+
+                if (path == "/api/set-startup")
+                {
+                    bool enabled = true;
+                    if (payload.ContainsKey("enabled") && payload["enabled"] != null)
+                    {
+                        bool.TryParse(payload["enabled"].ToString(), out enabled);
+                    }
+                    SettingsManager.SetAutoStart(enabled);
+                    UpdateTrayStartupCheck();
+                    SendJson(stream, json.Serialize(new { ok = true, autoStart = SettingsManager.AutoStart }));
                     return;
                 }
 
@@ -364,8 +411,6 @@ namespace GameMenuLauncher
 
         private static void SendStaticResource(NetworkStream stream, string resourceName, string contentType)
         {
-            // Prefer embedded resource so updated EXE always serves latest packaged UI,
-            // or local file if present alongside EXE
             byte[] bytes = null;
             using (Stream resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
             {
@@ -417,6 +462,123 @@ namespace GameMenuLauncher
             stream.Write(headerBytes, 0, headerBytes.Length);
             stream.Write(body, 0, body.Length);
             stream.Flush();
+        }
+    }
+
+    // ==================== PERSISTENT SETTINGS & WINDOWS STARTUP ====================
+    static class SettingsManager
+    {
+        private const string RUN_REG_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string APP_REG_NAME = "GameMenuLauncher";
+
+        public static bool AutoStart = true;
+        public static bool HasSavedIconState = false;
+        public static bool SavedDesktopIconsVisible = true;
+
+        private static string GetConfigFilePath()
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GameMenuLauncher");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "settings.json");
+        }
+
+        public static void Init()
+        {
+            Load();
+            ApplyStartupRegistry(AutoStart);
+
+            if (HasSavedIconState)
+            {
+                Win32Desktop.SetDesktopIconsVisible(SavedDesktopIconsVisible);
+                // Re-verify after 2.5 seconds in case Windows Explorer just started up on boot
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    Thread.Sleep(2500);
+                    if (HasSavedIconState)
+                    {
+                        Win32Desktop.SetDesktopIconsVisible(SavedDesktopIconsVisible);
+                    }
+                });
+            }
+        }
+
+        public static void Load()
+        {
+            try
+            {
+                string file = GetConfigFilePath();
+                if (!File.Exists(file)) return;
+
+                string raw = File.ReadAllText(file, Encoding.UTF8);
+                JavaScriptSerializer json = new JavaScriptSerializer();
+                var dict = json.Deserialize<Dictionary<string, object>>(raw);
+                if (dict == null) return;
+
+                if (dict.ContainsKey("autoStart") && dict["autoStart"] != null)
+                {
+                    bool.TryParse(dict["autoStart"].ToString(), out AutoStart);
+                }
+                if (dict.ContainsKey("hasSavedIconState") && dict["hasSavedIconState"] != null)
+                {
+                    bool.TryParse(dict["hasSavedIconState"].ToString(), out HasSavedIconState);
+                }
+                if (dict.ContainsKey("desktopIconsVisible") && dict["desktopIconsVisible"] != null)
+                {
+                    bool.TryParse(dict["desktopIconsVisible"].ToString(), out SavedDesktopIconsVisible);
+                }
+            }
+            catch { }
+        }
+
+        public static void Save()
+        {
+            try
+            {
+                JavaScriptSerializer json = new JavaScriptSerializer();
+                string raw = json.Serialize(new
+                {
+                    autoStart = AutoStart,
+                    hasSavedIconState = HasSavedIconState,
+                    desktopIconsVisible = SavedDesktopIconsVisible
+                });
+                File.WriteAllText(GetConfigFilePath(), raw, Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        public static void SetAutoStart(bool enabled)
+        {
+            AutoStart = enabled;
+            ApplyStartupRegistry(enabled);
+            Save();
+        }
+
+        public static void SaveDesktopIconsState(bool visible)
+        {
+            HasSavedIconState = true;
+            SavedDesktopIconsVisible = visible;
+            Save();
+        }
+
+        public static void ApplyStartupRegistry(bool enabled)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RUN_REG_KEY, true))
+                {
+                    if (key == null) return;
+                    if (enabled)
+                    {
+                        string exePath = Assembly.GetExecutingAssembly().Location;
+                        key.SetValue(APP_REG_NAME, "\"" + exePath + "\"");
+                    }
+                    else
+                    {
+                        key.DeleteValue(APP_REG_NAME, false);
+                    }
+                }
+            }
+            catch { }
         }
     }
 
@@ -474,7 +636,36 @@ namespace GameMenuLauncher
             IntPtr dv = FindShellDllDefView();
             if (dv == IntPtr.Zero) return true;
             SendMessageW(dv, 0x0111, new IntPtr(0x7402), IntPtr.Zero);
-            return AreDesktopIconsVisible();
+            bool nowVisible = AreDesktopIconsVisible();
+            UpdateExplorerHideIconsRegistry(!nowVisible);
+            return nowVisible;
+        }
+
+        public static void SetDesktopIconsVisible(bool shouldBeVisible)
+        {
+            IntPtr dv = FindShellDllDefView();
+            if (dv == IntPtr.Zero) return;
+            bool currentlyVisible = AreDesktopIconsVisible();
+            if (currentlyVisible != shouldBeVisible)
+            {
+                SendMessageW(dv, 0x0111, new IntPtr(0x7402), IntPtr.Zero);
+            }
+            UpdateExplorerHideIconsRegistry(!shouldBeVisible);
+        }
+
+        private static void UpdateExplorerHideIconsRegistry(bool hide)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", true))
+                {
+                    if (key != null)
+                    {
+                        key.SetValue("HideIcons", hide ? 1 : 0, RegistryValueKind.DWord);
+                    }
+                }
+            }
+            catch { }
         }
     }
 
@@ -552,7 +743,6 @@ namespace GameMenuLauncher
 
             if (ext == ".url")
             {
-                // Parse IconFile=... and IconIndex=... from .url INI file (e.g., Steam games)
                 try
                 {
                     foreach (string line in File.ReadAllLines(file))
@@ -601,7 +791,6 @@ namespace GameMenuLauncher
                     catch { }
                 }
 
-                // 1. Check IconLocation if specified (e.g. "C:\path\icon.ico,0")
                 if (!string.IsNullOrEmpty(iconLoc) && !iconLoc.StartsWith(","))
                 {
                     string parsedPath = iconLoc;
@@ -618,14 +807,12 @@ namespace GameMenuLauncher
                     }
                 }
 
-                // 2. Fallback to TargetPath
                 if (string.IsNullOrEmpty(iconFile) && !string.IsNullOrEmpty(targetPath) && File.Exists(targetPath))
                 {
                     iconFile = targetPath;
                     iconIndex = 0;
                 }
 
-                // 3. Fallback: inspect raw .lnk binary for embedded .ico or .exe path (e.g. Riot Client / LoL / TFT shortcuts)
                 if (string.IsNullOrEmpty(iconFile))
                 {
                     iconFile = FindIconPathInLnkBytes(file);
@@ -637,7 +824,6 @@ namespace GameMenuLauncher
                 iconFile = file;
             }
 
-            // Extract 128x128 HD Icon without shortcut overlay arrow
             if (!string.IsNullOrEmpty(iconFile) && File.Exists(iconFile))
             {
                 string hd = ExtractHdIconBase64(iconFile, iconIndex);
@@ -692,7 +878,6 @@ namespace GameMenuLauncher
         {
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) return "";
 
-            // 1. Try 128x128 / 256x256 extraction via Win32 PrivateExtractIconsW (zero shortcut arrow, true HD)
             try
             {
                 IntPtr[] hIcons = new IntPtr[1];
@@ -718,7 +903,6 @@ namespace GameMenuLauncher
             }
             catch { }
 
-            // 2. If it's a direct .ico file, try loading high-res frame via Icon(stream, 128, 128)
             if (path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase))
             {
                 try
@@ -735,7 +919,6 @@ namespace GameMenuLauncher
                 catch { }
             }
 
-            // 3. Fallback to ExtractAssociatedIcon
             try
             {
                 using (Icon ico = Icon.ExtractAssociatedIcon(path))

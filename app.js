@@ -176,6 +176,7 @@ async function checkLocalBackend() {
       badge.textContent = "PC CONNECTED";
       badge.style.color = "#76ff03";
       updateDesktopIconsButton(data.desktopIconsVisible);
+      updateStartupUI(Boolean(data.autoStart));
 
       const onlyDemo = state.items.length === 0 || state.items.every((x) => x.isDemo);
       if (onlyDemo) {
@@ -192,6 +193,46 @@ function updateDesktopIconsButton(visible) {
   if (!btn) return;
   const span = btn.querySelector("span");
   span.textContent = visible === false ? "Hiện Icon Desktop" : "Ẩn Icon Desktop";
+  btn.style.borderColor = visible === false ? "#76ff03" : "rgba(255, 255, 255, 0.18)";
+}
+
+function updateStartupUI(enabled) {
+  state.autoStart = enabled;
+  const btn = document.getElementById("btn-toggle-startup");
+  if (btn) {
+    const span = btn.querySelector("span");
+    span.textContent = enabled ? "Startup: BẬT" : "Startup: TẮT";
+    btn.style.borderColor = enabled ? "#76ff03" : "rgba(255, 255, 255, 0.18)";
+  }
+  const sel = document.getElementById("startup-toggle-select");
+  if (sel) {
+    sel.value = enabled ? "true" : "false";
+  }
+}
+
+async function setWindowsStartup(enabled) {
+  if (!state.localBackend) {
+    showToast("Chạy GameMenu.exe trên máy để bật/tắt khởi động cùng Windows!");
+    return;
+  }
+  try {
+    const res = await fetch("/api/set-startup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: Boolean(enabled) })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      updateStartupUI(Boolean(data.autoStart));
+      showToast(
+        data.autoStart
+          ? "Đã BẬT tự động mở GameMenu khi khởi động Windows!"
+          : "Đã TẮT tự động mở GameMenu khi khởi động Windows."
+      );
+    }
+  } catch {
+    showToast("Không thể thay đổi cài đặt Startup.");
+  }
 }
 
 function applyTheme() {
@@ -339,8 +380,8 @@ async function toggleWindowsDesktopIcons() {
       updateDesktopIconsButton(data.visible);
       showToast(
         data.visible
-          ? "Đã HIỆN lại các icon ngoài màn hình Desktop."
-          : "Đã ẨN toàn bộ shortcut ngoài màn hình Desktop!"
+          ? "Đã HIỆN lại các icon ngoài màn hình Desktop (Đã lưu cài đặt)."
+          : "Đã ẨN toàn bộ shortcut ngoài màn hình Desktop (Đã lưu tự động ẩn khi bật máy)!"
       );
     }
   } catch {
@@ -391,6 +432,20 @@ function bindEvents() {
 
   document.getElementById("btn-scan-desktop").addEventListener("click", () => scanDesktopShortcuts(false));
   document.getElementById("btn-toggle-desktop-icons").addEventListener("click", toggleWindowsDesktopIcons);
+
+  const startupBtn = document.getElementById("btn-toggle-startup");
+  if (startupBtn) {
+    startupBtn.addEventListener("click", () => {
+      setWindowsStartup(!state.autoStart);
+    });
+  }
+
+  const startupSel = document.getElementById("startup-toggle-select");
+  if (startupSel) {
+    startupSel.addEventListener("change", (e) => {
+      setWindowsStartup(e.target.value === "true");
+    });
+  }
 
   document.getElementById("btn-bg-settings").addEventListener("click", () => {
     document.getElementById("modal-bg").classList.remove("hidden");
