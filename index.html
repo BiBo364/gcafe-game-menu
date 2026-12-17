@@ -8,15 +8,14 @@
 </head>
 <body>
   <div id="app-window" class="app-window">
-    <!-- Compact Unified Top Bar (No wasted banner space) -->
-    <header class="topbar">
+    <!-- Compact Customizable Top Bar -->
+    <header class="topbar" id="topbar">
       <div class="topbar-left">
         <div class="brand">
-          <div class="brand-logo">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#ff9800"/>
-              <path d="M12 22V12l9-5v10l-9 5z" fill="#f57c00"/>
-              <path d="M12 2L3 7l9 5 9-5-9-5z" fill="#ffb74d"/>
+          <div class="brand-logo" id="brand-logo">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+              <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="currentColor"/>
+              <path d="M12 22V12l9-5v10l-9 5z" fill="rgba(0,0,0,0.25)"/>
             </svg>
           </div>
           <div class="brand-text">
@@ -56,47 +55,47 @@
           type="text"
           id="search-input"
           class="search-input"
-          placeholder="Tìm game / ứng dụng..."
+          placeholder="Tìm game / app..."
           autocomplete="off"
         />
         <button class="search-clear" id="search-clear" title="Xóa tìm kiếm">×</button>
       </div>
 
-      <!-- Right Action Buttons -->
+      <!-- Right Action Buttons (Compact so never clipped) -->
       <div class="topbar-right">
         <button class="tb-btn" id="btn-scan-desktop" title="Quét lại Shortcut ngoài Desktop với Icon sắc nét HD">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
           </svg>
-          <span>Quét Desktop</span>
+          <span>Quét</span>
         </button>
 
         <button class="tb-btn" id="btn-toggle-desktop-icons" title="Ẩn / Hiện toàn bộ icon ngoài màn hình Desktop Windows (Tự động lưu trạng thái)">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
           </svg>
-          <span>Ẩn Icon Desktop</span>
+          <span>Ẩn Desktop</span>
         </button>
 
         <button class="tb-btn" id="btn-toggle-startup" title="Bật / Tắt tự động mở GameMenu khi khởi động Windows">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/>
           </svg>
-          <span>Startup: BẬT</span>
+          <span>Startup</span>
         </button>
 
         <button class="tb-btn" id="btn-add-item" title="Thêm Game / Ứng dụng mới">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
           </svg>
           <span>Thêm</span>
         </button>
 
-        <button class="tb-btn" id="btn-bg-settings" title="Đổi hình nền (Background) & Giao diện">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-            <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+        <button class="tb-btn tb-btn-accent" id="btn-bg-settings" title="Tuỳ chỉnh Giao diện, Màu sắc & Hình nền">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+            <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
           </svg>
-          <span>Đổi Nền</span>
+          <span>Giao Diện</span>
         </button>
       </div>
     </header>
@@ -121,19 +120,48 @@
     <button class="ctx-item danger" id="ctx-delete">🗑️ Xóa khỏi menu</button>
   </div>
 
-  <!-- Modal: Background & Theme Settings -->
+  <!-- Modal: Full UI Theme, Color & Wallpaper Customization -->
   <div class="modal-backdrop hidden" id="modal-bg">
     <div class="modal-card">
-      <div class="modal-header">
-        <h3>🖼️ Tuỳ chỉnh Hình nền (Background) & Hiển thị</h3>
+      <div class="modal-header" id="modal-bg-header">
+        <h3>🎨 Tuỳ chỉnh Giao Diện, Màu Sắc & Hình Nền</h3>
         <button class="modal-close" data-close="modal-bg">×</button>
       </div>
       <div class="modal-body">
+        <!-- Theme Color Presets -->
         <div class="form-group">
-          <label>Chọn ảnh nền bất kỳ từ máy tính:</label>
+          <label>Chủ đề màu thanh Menu (Click chọn nhanh hoặc tự pha màu bên dưới):</label>
+          <div class="color-preset-grid">
+            <button class="color-preset" data-bar="#10141e" data-alpha="45" data-accent="#38bdf8">💎 Kính Trong Suốt</button>
+            <button class="color-preset" data-bar="#121318" data-alpha="88" data-accent="#6366f1">🌑 Đen Tối Giản</button>
+            <button class="color-preset" data-bar="#162a45" data-alpha="78" data-accent="#60a5fa">❄️ Xanh Suisei</button>
+            <button class="color-preset" data-bar="#26143b" data-alpha="80" data-accent="#c084fc">🔮 Tím Cyberpunk</button>
+            <button class="color-preset" data-bar="#3d1a28" data-alpha="78" data-accent="#f472b6">🌸 Hồng Sakura</button>
+            <button class="color-preset" data-bar="#b01212" data-alpha="95" data-accent="#ff4d4d">🔥 Đỏ Gcafe</button>
+          </div>
+        </div>
+
+        <!-- Custom Color Pickers + Bar Opacity -->
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Màu thanh Menu:</label>
+            <input type="color" id="bar-color-picker" value="#10141e" />
+          </div>
+          <div class="form-group">
+            <label>Màu điểm nhấn (Tab):</label>
+            <input type="color" id="accent-color-picker" value="#38bdf8" />
+          </div>
+          <div class="form-group">
+            <label>Độ đặc thanh Menu (<span id="val-bar-alpha">45</span>%):</label>
+            <input type="range" id="bar-alpha-slider" min="0" max="100" value="45" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Chọn ảnh nền bất kỳ từ máy tính (Không giới hạn dung lượng):</label>
           <div class="file-row">
             <input type="file" id="bg-file-input" accept="image/*" />
-            <button class="btn-secondary" id="btn-reset-bg">Mặc định</button>
+            <button class="btn-secondary" id="btn-reset-bg">Ảnh mặc định</button>
           </div>
         </div>
 
@@ -145,24 +173,13 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label>Bộ hình nền mẫu (Click để đổi nhanh):</label>
-          <div class="preset-grid" id="bg-presets">
-            <button class="preset-thumb" data-bg="https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1920&q=80">Esports Arena</button>
-            <button class="preset-thumb" data-bg="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1920&q=80">Cyber Neon</button>
-            <button class="preset-thumb" data-bg="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1920&q=80">Night Fantasy</button>
-            <button class="preset-thumb" data-bg="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80">Dark Mountain</button>
-            <button class="preset-thumb" data-bg="https://images.unsplash.com/photo-1579546929518-9e396f3cc809?auto=format&fit=crop&w=1920&q=80">Gradient Glass</button>
-          </div>
-        </div>
-
         <div class="form-row-2">
           <div class="form-group">
-            <label>Độ tối lớp phủ nền (<span id="val-opacity">25</span>%):</label>
-            <input type="range" id="bg-opacity-slider" min="0" max="90" value="25" />
+            <label>Độ tối phủ lên ảnh nền (<span id="val-opacity">20</span>%):</label>
+            <input type="range" id="bg-opacity-slider" min="0" max="90" value="20" />
           </div>
           <div class="form-group">
-            <label>Độ mờ kính Blur (<span id="val-blur">0</span>px):</label>
+            <label>Độ mờ kính ảnh nền (<span id="val-blur">0</span>px):</label>
             <input type="range" id="bg-blur-slider" min="0" max="20" value="0" />
           </div>
         </div>

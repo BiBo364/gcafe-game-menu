@@ -4,7 +4,20 @@ const IDB_NAME = "GameMenuWallpaperDB";
 const IDB_STORE = "wallpapers";
 const DEFAULT_BG = "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1920&q=80";
 
-// ==================== INDEXEDDB FOR UNLIMITED WALLPAPER SIZE (13MB / 50MB / 100MB+) ====================
+function hexToRgba(hex, alphaPercent) {
+  let c = (hex || "#10141e").replace("#", "");
+  if (c.length === 3) {
+    c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+  }
+  const num = parseInt(c, 16);
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  const a = Math.max(0, Math.min(100, Number(alphaPercent))) / 100;
+  return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
+}
+
+// ==================== INDEXEDDB FOR UNLIMITED WALLPAPER SIZE ====================
 function openWallpaperDB() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(IDB_NAME, 1);
@@ -92,13 +105,17 @@ let state = {
   activeCategory: "all",
   searchQuery: "",
   localBackend: false,
+  autoStart: true,
   contextTargetId: null,
   theme: {
     bgImage: DEFAULT_BG,
-    opacity: 25,
+    opacity: 20,
     blur: 0,
     iconSize: 48,
-    textTheme: "light"
+    textTheme: "light",
+    barColor: "#10141e",
+    barAlpha: 45,
+    accentColor: "#38bdf8"
   }
 };
 
@@ -127,12 +144,14 @@ async function loadState() {
         ...state.theme,
         ...parsed,
         iconSize: parsed.iconSize || 48,
-        blur: parsed.blur !== undefined ? parsed.blur : 0
+        blur: parsed.blur !== undefined ? parsed.blur : 0,
+        barColor: parsed.barColor || "#10141e",
+        barAlpha: parsed.barAlpha !== undefined ? parsed.barAlpha : 45,
+        accentColor: parsed.accentColor || "#38bdf8"
       };
     }
   } catch {}
 
-  // Load large custom image from IndexedDB (supports 13MB, 50MB, 100MB+ files)
   const idbWallpaper = await loadWallpaperFromIDB();
   if (idbWallpaper) {
     if (idbWallpaper instanceof Blob) {
@@ -153,13 +172,15 @@ function saveItems() {
 
 function saveTheme() {
   try {
-    // Only store lightweight settings (and URL if not a huge data/blob URL) in localStorage
     const isExternalUrl = state.theme.bgImage && (state.theme.bgImage.startsWith("http://") || state.theme.bgImage.startsWith("https://"));
     const metaToSave = {
       opacity: state.theme.opacity,
       blur: state.theme.blur,
       iconSize: state.theme.iconSize,
       textTheme: state.theme.textTheme,
+      barColor: state.theme.barColor,
+      barAlpha: state.theme.barAlpha,
+      accentColor: state.theme.accentColor,
       bgImage: isExternalUrl ? state.theme.bgImage : DEFAULT_BG
     };
     localStorage.setItem(STORAGE_KEY_THEME, JSON.stringify(metaToSave));
@@ -192,7 +213,7 @@ function updateDesktopIconsButton(visible) {
   const btn = document.getElementById("btn-toggle-desktop-icons");
   if (!btn) return;
   const span = btn.querySelector("span");
-  span.textContent = visible === false ? "Hiện Icon Desktop" : "Ẩn Icon Desktop";
+  span.textContent = visible === false ? "Hiện Desktop" : "Ẩn Desktop";
   btn.style.borderColor = visible === false ? "#76ff03" : "rgba(255, 255, 255, 0.18)";
 }
 
@@ -244,8 +265,13 @@ function applyTheme() {
   root.style.setProperty("--bg-blur", `${state.theme.blur}px`);
   root.style.setProperty("--icon-size", `${state.theme.iconSize || 48}px`);
 
+  const barRgba = hexToRgba(state.theme.barColor || "#10141e", state.theme.barAlpha !== undefined ? state.theme.barAlpha : 45);
+  root.style.setProperty("--bar-bg", barRgba);
+  root.style.setProperty("--accent-color", state.theme.accentColor || "#38bdf8");
+
   document.body.classList.toggle("theme-dark-text", state.theme.textTheme === "dark");
 
+  // Sync UI inputs
   document.getElementById("bg-opacity-slider").value = state.theme.opacity;
   document.getElementById("val-opacity").textContent = state.theme.opacity;
   document.getElementById("bg-blur-slider").value = state.theme.blur;
@@ -253,6 +279,18 @@ function applyTheme() {
   document.getElementById("icon-size-slider").value = state.theme.iconSize || 48;
   document.getElementById("val-iconsize").textContent = state.theme.iconSize || 48;
   document.getElementById("text-theme-select").value = state.theme.textTheme;
+
+  const barPicker = document.getElementById("bar-color-picker");
+  if (barPicker) barPicker.value = state.theme.barColor || "#10141e";
+
+  const accentPicker = document.getElementById("accent-color-picker");
+  if (accentPicker) accentPicker.value = state.theme.accentColor || "#38bdf8";
+
+  const barAlphaSlider = document.getElementById("bar-alpha-slider");
+  if (barAlphaSlider) barAlphaSlider.value = state.theme.barAlpha !== undefined ? state.theme.barAlpha : 45;
+
+  const valBarAlpha = document.getElementById("val-bar-alpha");
+  if (valBarAlpha) valBarAlpha.textContent = state.theme.barAlpha !== undefined ? state.theme.barAlpha : 45;
 }
 
 function renderGrid() {
@@ -381,7 +419,7 @@ async function toggleWindowsDesktopIcons() {
       showToast(
         data.visible
           ? "Đã HIỆN lại các icon ngoài màn hình Desktop (Đã lưu cài đặt)."
-          : "Đã ẨN toàn bộ shortcut ngoài màn hình Desktop (Đã lưu tự động ẩn khi bật máy)!"
+          : "Đã ẨN toàn bộ shortcut ngoài màn hình Desktop (Tự động giữ ẩn khi bật máy)!"
       );
     }
   } catch {
@@ -461,6 +499,37 @@ function bindEvents() {
     });
   });
 
+  // Theme Color Presets
+  document.querySelectorAll(".color-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.theme.barColor = btn.dataset.bar;
+      state.theme.barAlpha = Number(btn.dataset.alpha);
+      state.theme.accentColor = btn.dataset.accent;
+      applyTheme();
+      saveTheme();
+      showToast(`Đã áp dụng chủ đề: ${btn.textContent}`);
+    });
+  });
+
+  // Custom Color Pickers & Alpha Slider
+  document.getElementById("bar-color-picker").addEventListener("input", (e) => {
+    state.theme.barColor = e.target.value;
+    applyTheme();
+    saveTheme();
+  });
+
+  document.getElementById("accent-color-picker").addEventListener("input", (e) => {
+    state.theme.accentColor = e.target.value;
+    applyTheme();
+    saveTheme();
+  });
+
+  document.getElementById("bar-alpha-slider").addEventListener("input", (e) => {
+    state.theme.barAlpha = Number(e.target.value);
+    applyTheme();
+    saveTheme();
+  });
+
   // Unlimited file size wallpaper picker via IndexedDB Blob + URL.createObjectURL
   document.getElementById("bg-file-input").addEventListener("change", async (e) => {
     const file = e.target.files[0];
@@ -492,16 +561,6 @@ function bindEvents() {
     applyTheme();
     saveTheme();
     showToast("Đã khôi phục hình nền mặc định.");
-  });
-
-  document.querySelectorAll(".preset-thumb").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      await clearWallpaperFromIDB();
-      state.theme.bgImage = btn.dataset.bg;
-      applyTheme();
-      saveTheme();
-      showToast(`Đã chọn nền: ${btn.textContent}`);
-    });
   });
 
   document.getElementById("bg-opacity-slider").addEventListener("input", (e) => {
@@ -599,7 +658,7 @@ function bindEvents() {
     }
 
     if (!icon) {
-      icon = makeBadgeIcon(name.slice(0, 3).toUpperCase(), "#d32f2f", "#1976d2");
+      icon = makeBadgeIcon(name.slice(0, 3).toUpperCase(), "#2563eb", "#7c3aed");
     }
 
     if (id) {
